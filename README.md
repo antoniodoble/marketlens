@@ -1,11 +1,11 @@
 # MarketLens
 
-> La Salle FP Online
-> DAW
-> M06 — Desarrollo Web en Entorno Cliente
-> José Antonio Doble Rodríguez
-> Diciembre 2026
-> **Repositorio Git:** https://github.com/antoniodoble/marketlens
+**La Salle FP Online**
+**DAW**
+**M06 — Desarrollo Web en Entorno Cliente**
+**José Antonio Doble Rodríguez**
+**Diciembre 2026**
+**Repositorio Git:** https://github.com/antoniodoble/marketlens
 
 ---
 
@@ -91,7 +91,7 @@ Aplicación web de exploración, filtrado y gestión de catálogo de productos d
 
 ## 4. Enlace al vídeo de demostración
 
-- **Vídeo de demostración (5–10 min):** `[PENDIENTE: Inserta aquí tu enlace de YouTube / Loom / Google Drive]`
+- **Vídeo de demostración (5–10 min):**
 
 ---
 
