@@ -1,11 +1,11 @@
 # MarketLens
 
-**La Salle FP Online**
-**DAW**
-**M06 — Desarrollo Web en Entorno Cliente**
-**José Antonio Doble Rodríguez**
-**Diciembre 2026**
-**Repositorio Git:** https://github.com/antoniodoble/marketlens
+- **La Salle FP Online**
+- **DAW**
+- **M06 — Desarrollo Web en Entorno Cliente**
+- **José Antonio Doble Rodríguez**
+- **Diciembre 2026**
+- **Repositorio Git:** https://github.com/antoniodoble/marketlens
 
 ---
 
