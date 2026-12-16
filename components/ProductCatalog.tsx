@@ -1,48 +1,128 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { Product } from "@/types";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://dummyjson.com";
+
+type SortOption = "default" | "price-asc" | "price-desc" | "rating";
 
 interface ProductCatalogProps {
   initialProducts: Product[];
 }
 
+// Construye la URL de la API según la búsqueda y la categoría activas
+function buildProductsUrl(search: string, category: string): string {
+  const term = search.trim();
+  if (term) {
+    return `${API_URL}/products/search?q=${encodeURIComponent(term)}&limit=30`;
+  }
+  if (category !== "all") {
+    return `${API_URL}/products/category/${encodeURIComponent(category)}`;
+  }
+  return `${API_URL}/products?limit=30`;
+}
+
+// Convierte el slug de la categoría en texto legible: "home-decoration" → "home decoration"
+function formatCategory(category: string): string {
+  return category.replaceAll("-", " ");
+}
+
 export default function ProductCatalog({
   initialProducts,
 }: ProductCatalogProps) {
+  // Lista base: empieza con los productos del Server Component (ISR)
+  // y se actualiza con cada nueva petición a la API
+  const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [categories, setCategories] = useState<string[]>([]);
+
+  // Filtros y búsqueda
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
-  const [sortBy, setSortBy] = useState<
-    "default" | "price-asc" | "price-desc" | "rating"
-  >("default");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [sortBy, setSortBy] = useState<SortOption>("default");
 
-  // Extraer categorías únicas dinámicamente
-  const categories = useMemo(() => {
-    const unique = Array.from(new Set(initialProducts.map((p) => p.category)));
-    return unique.sort();
-  }, [initialProducts]);
+  // Estados de las peticiones a la API
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // Filtrar y ordenar productos en memoria usando useMemo
+  // Evita repetir en el primer render la petición que ya hizo el servidor
+  const isFirstRender = useRef(true);
+
+  // useEffect 1: carga una sola vez la lista completa de categorías
+  useEffect(() => {
+    fetch(`${API_URL}/products/category-list`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((list: string[]) => setCategories(list))
+      .catch(() => setCategories([]));
+  }, []);
+
+  // useEffect 2: vuelve a pedir productos a la API cuando cambian la búsqueda o la categoría
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+
+    const controller = new AbortController();
+
+    // Debounce: espera 400 ms desde la última tecla antes de llamar a la API
+    const timer = setTimeout(async () => {
+      setIsLoading(true);
+      setError(null);
+
+      try {
+        const res = await fetch(
+          buildProductsUrl(searchTerm, selectedCategory),
+          { signal: controller.signal },
+        );
+        if (!res.ok) {
+          throw new Error("No se pudieron cargar los productos");
+        }
+        const data = await res.json();
+        setProducts(data.products);
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        setError(
+          err instanceof Error ? err.message : "Error al cargar los productos",
+        );
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false);
+      }
+    }, 400);
+
+    // Limpieza: cancela el temporizador y la petición anterior
+    // si el usuario sigue escribiendo o cambia de categoría
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchTerm, selectedCategory]);
+
+  // useMemo: lista mostrada (búsqueda por título, categoría, rango de precio y orden).
+  // Solo se recalcula cuando cambia alguna de sus dependencias.
   const filteredProducts = useMemo(() => {
-    return initialProducts
-      .filter((product) => {
-        const matchesSearch =
-          product.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          product.description.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesCategory =
-          selectedCategory === "all" || product.category === selectedCategory;
-        return matchesSearch && matchesCategory;
-      })
+    const term = searchTerm.trim().toLowerCase();
+    const min = minPrice === "" ? 0 : Number(minPrice);
+    const max = maxPrice === "" ? Infinity : Number(maxPrice);
+
+    return products
+      .filter((p) => p.title.toLowerCase().includes(term))
+      .filter(
+        (p) => selectedCategory === "all" || p.category === selectedCategory,
+      )
+      .filter((p) => p.price >= min && p.price <= max)
       .sort((a, b) => {
         if (sortBy === "price-asc") return a.price - b.price;
         if (sortBy === "price-desc") return b.price - a.price;
         if (sortBy === "rating") return b.rating - a.rating;
         return 0;
       });
-  }, [initialProducts, searchTerm, selectedCategory, sortBy]);
+  }, [products, searchTerm, selectedCategory, minPrice, maxPrice, sortBy]);
 
-  // Calcular KPIs dinámicos del catálogo filtrado
+  // useMemo: KPIs calculados a partir de la lista mostrada
   const stats = useMemo(() => {
     if (filteredProducts.length === 0) {
       return { count: 0, avgPrice: 0, avgRating: 0 };
@@ -56,9 +136,20 @@ export default function ProductCatalog({
     };
   }, [filteredProducts]);
 
+  const clearFilters = () => {
+    setSearchTerm("");
+    setSelectedCategory("all");
+    setMinPrice("");
+    setMaxPrice("");
+    setSortBy("default");
+  };
+
+  const inputClass =
+    "px-3.5 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600";
+
   return (
     <div className="space-y-6">
-      {/* Panel de KPIs / Métricas del mercado */}
+      {/* Panel de KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
           <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">
@@ -87,14 +178,15 @@ export default function ProductCatalog({
       </div>
 
       {/* Barra de filtros y búsqueda */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row gap-4">
+      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col lg:flex-row gap-4">
         <div className="flex-1">
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Buscar producto por nombre o descripción..."
-            className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600"
+            placeholder="Buscar producto por nombre..."
+            aria-label="Buscar producto por nombre"
+            className={`w-full ${inputClass}`}
           />
         </div>
 
@@ -103,21 +195,40 @@ export default function ProductCatalog({
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
             aria-label="Filtrar por categoría"
-            className="px-3.5 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 capitalize"
+            className={`${inputClass} capitalize`}
           >
             <option value="all">Todas las categorías</option>
             {categories.map((category) => (
               <option key={category} value={category}>
-                {category.replace("-", " ")}
+                {formatCategory(category)}
               </option>
             ))}
           </select>
 
+          <input
+            type="number"
+            min="0"
+            value={minPrice}
+            onChange={(e) => setMinPrice(e.target.value)}
+            placeholder="Precio mín."
+            aria-label="Precio mínimo"
+            className={`w-full sm:w-28 ${inputClass}`}
+          />
+          <input
+            type="number"
+            min="0"
+            value={maxPrice}
+            onChange={(e) => setMaxPrice(e.target.value)}
+            placeholder="Precio máx."
+            aria-label="Precio máximo"
+            className={`w-full sm:w-28 ${inputClass}`}
+          />
+
           <select
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+            onChange={(e) => setSortBy(e.target.value as SortOption)}
             aria-label="Ordenar productos"
-            className="px-3.5 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600"
+            className={inputClass}
           >
             <option value="default">Orden por defecto</option>
             <option value="price-asc">Precio: menor a mayor</option>
@@ -127,18 +238,27 @@ export default function ProductCatalog({
         </div>
       </div>
 
-      {/* Grid de productos */}
-      {filteredProducts.length === 0 ? (
+      {/* Error al volver a pedir datos */}
+      {error && (
+        <div className="p-4 rounded-xl border border-red-200 bg-red-50 text-sm text-red-700">
+          {error}
+        </div>
+      )}
+
+      {/* Carga, lista vacía o grid de productos */}
+      {isLoading ? (
+        <div className="bg-white rounded-xl border border-slate-200 p-12 text-center">
+          <p className="text-sm text-slate-500 animate-pulse">
+            Cargando productos...
+          </p>
+        </div>
+      ) : filteredProducts.length === 0 ? (
         <div className="bg-white rounded-xl border border-slate-200 p-12 text-center">
           <p className="text-slate-500 text-sm">
             No se encontraron productos que coincidan con tu búsqueda.
           </p>
           <button
-            onClick={() => {
-              setSearchTerm("");
-              setSelectedCategory("all");
-              setSortBy("default");
-            }}
+            onClick={clearFilters}
             className="mt-4 text-sm font-medium text-indigo-600 hover:text-indigo-800 cursor-pointer"
           >
             Limpiar filtros
@@ -163,7 +283,7 @@ export default function ProductCatalog({
                   <span className="text-xs text-slate-400">Sin imagen</span>
                 )}
                 <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-medium bg-white/90 text-slate-700 border border-slate-200 capitalize">
-                  {product.category.replace("-", " ")}
+                  {formatCategory(product.category)}
                 </span>
               </div>
 
