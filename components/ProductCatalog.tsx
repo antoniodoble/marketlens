@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
+import { useAuth } from "@/context/AuthContext";
 import { Product } from "@/types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://dummyjson.com";
@@ -47,6 +48,10 @@ export default function ProductCatalog({
   // Estados de las peticiones a la API
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Sesión (useContext a través de useAuth) y producto que se está eliminando
+  const { isAuthenticated, token } = useAuth();
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   // Evita repetir en el primer render la petición que ya hizo el servidor
   const isFirstRender = useRef(true);
@@ -135,6 +140,35 @@ export default function ProductCatalog({
       avgRating: totalRating / filteredProducts.length,
     };
   }, [filteredProducts]);
+
+  // Elimina un producto desde la lista (solo con sesión iniciada)
+  const handleDelete = async (product: Product) => {
+    const confirmed = window.confirm(
+      `¿Estás seguro de que quieres eliminar "${product.title}"?`,
+    );
+    if (!confirmed) return;
+
+    setDeletingId(product.id);
+    setError(null);
+
+    try {
+      const res = await fetch(`${API_URL}/products/${product.id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        throw new Error("No se pudo eliminar el producto");
+      }
+      // DummyJSON solo simula el borrado, así que lo quitamos de la lista local
+      setProducts((prev) => prev.filter((p) => p.id !== product.id));
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Error al eliminar el producto",
+      );
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   const clearFilters = () => {
     setSearchTerm("");
@@ -267,58 +301,76 @@ export default function ProductCatalog({
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {filteredProducts.map((product) => (
-            <Link
+            <div
               key={product.id}
-              href={`/products/${product.id}`}
               className="group bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md hover:border-indigo-300 transition-all flex flex-col"
             >
-              <div className="aspect-square bg-slate-100 relative overflow-hidden flex items-center justify-center p-4">
-                {product.thumbnail ? (
-                  <img
-                    src={product.thumbnail}
-                    alt={product.title}
-                    className="object-contain w-full h-full group-hover:scale-105 transition-transform duration-300"
-                  />
-                ) : (
-                  <span className="text-xs text-slate-400">Sin imagen</span>
-                )}
-                <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-medium bg-white/90 text-slate-700 border border-slate-200 capitalize">
-                  {formatCategory(product.category)}
-                </span>
-              </div>
-
-              <div className="p-4 flex-1 flex flex-col justify-between">
-                <div>
-                  <h2 className="font-semibold text-slate-900 text-sm line-clamp-1 group-hover:text-indigo-600 transition-colors">
-                    {product.title}
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-1 line-clamp-2">
-                    {product.description}
-                  </p>
+              <Link
+                href={`/products/${product.id}`}
+                className="flex-1 flex flex-col"
+              >
+                <div className="aspect-square bg-slate-100 relative overflow-hidden flex items-center justify-center p-4">
+                  {product.thumbnail ? (
+                    <img
+                      src={product.thumbnail}
+                      alt={product.title}
+                      className="object-contain w-full h-full group-hover:scale-105 transition-transform duration-300"
+                    />
+                  ) : (
+                    <span className="text-xs text-slate-400">Sin imagen</span>
+                  )}
+                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-medium bg-white/90 text-slate-700 border border-slate-200 capitalize">
+                    {formatCategory(product.category)}
+                  </span>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                  <span className="text-base font-bold text-slate-900">
-                    ${product.price.toFixed(2)}
-                  </span>
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="text-amber-500 font-medium">
-                      ★ {product.rating.toFixed(1)}
+                <div className="p-4 flex-1 flex flex-col justify-between">
+                  <div>
+                    <h2 className="font-semibold text-slate-900 text-sm line-clamp-1 group-hover:text-indigo-600 transition-colors">
+                      {product.title}
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-1 line-clamp-2">
+                      {product.description}
+                    </p>
+                  </div>
+
+                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                    <span className="text-base font-bold text-slate-900">
+                      ${product.price.toFixed(2)}
                     </span>
-                    <span className="text-slate-400">•</span>
-                    <span
-                      className={
-                        product.stock > 10
-                          ? "text-emerald-600"
-                          : "text-orange-600"
-                      }
-                    >
-                      Stock: {product.stock}
-                    </span>
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="text-amber-500 font-medium">
+                        ★ {product.rating.toFixed(1)}
+                      </span>
+                      <span className="text-slate-400">•</span>
+                      <span
+                        className={
+                          product.stock > 10
+                            ? "text-emerald-600"
+                            : "text-orange-600"
+                        }
+                      >
+                        Stock: {product.stock}
+                      </span>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </Link>
+              </Link>
+
+              {/* Botón de eliminar: fuera del Link para no navegar al pulsarlo */}
+              {isAuthenticated && (
+                <div className="px-4 pb-4">
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(product)}
+                    disabled={deletingId === product.id}
+                    className="w-full py-1.5 rounded-lg text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 disabled:opacity-50 transition-colors cursor-pointer"
+                  >
+                    {deletingId === product.id ? "Eliminando..." : "Eliminar"}
+                  </button>
+                </div>
+              )}
+            </div>
           ))}
         </div>
       )}
