@@ -27,6 +27,12 @@ export default async function ProductDetailPage({
   params,
 }: ProductDetailPageProps) {
   const { id } = await params;
+
+  // Solo se aceptan IDs numéricos: evita manipular la URL de la petición a la API
+  if (!/^\d+$/.test(id)) {
+    notFound();
+  }
+
   const product = await getProductById(id);
 
   if (!product) {
