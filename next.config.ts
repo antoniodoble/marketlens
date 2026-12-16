@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   turbopack: {
     rules: {
       "*.css": {
@@ -9,6 +8,13 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  // Dominios desde los que next/image puede cargar y optimizar imágenes
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "cdn.dummyjson.com" },
+      { protocol: "https", hostname: "dummyjson.com" },
+    ],
   },
 };
 

@@ -1,10 +1,10 @@
 import { Product } from "@/types";
+import { API_URL } from "@/lib/api";
 import ProductCatalog from "@/components/ProductCatalog";
 
 // Fetch en servidor con ISR (revalidación cada 3600 segundos = 1 hora)
 async function getProducts(): Promise<Product[]> {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://dummyjson.com";
-  const res = await fetch(`${apiUrl}/products?limit=30`, {
+  const res = await fetch(`${API_URL}/products?limit=30`, {
     next: { revalidate: 3600 },
   });
 
