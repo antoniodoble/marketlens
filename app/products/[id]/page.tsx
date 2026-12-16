@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Product } from "@/types";
+import { API_URL } from "@/lib/api";
 import ProductDetailClient from "@/components/ProductDetailClient";
 
 interface ProductDetailPageProps {
@@ -7,8 +8,7 @@ interface ProductDetailPageProps {
 }
 
 async function getProductById(id: string): Promise<Product | null> {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://dummyjson.com";
-  const res = await fetch(`${apiUrl}/products/${id}`, {
+  const res = await fetch(`${API_URL}/products/${id}`, {
     next: { revalidate: 3600 },
   });
 

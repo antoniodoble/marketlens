@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useReducer, useEffect } from "react";
 import { User } from "@/types";
+import { API_URL } from "@/lib/api";
 
 // 1. Definición de Estado y Acciones para useReducer
 interface AuthState {
@@ -96,8 +97,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     dispatch({ type: "AUTH_START" });
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://dummyjson.com";
-      const response = await fetch(`${apiUrl}/auth/login`, {
+      const response = await fetch(`${API_URL}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

@@ -1,5 +1,7 @@
 "use client";
+
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 
@@ -7,6 +9,7 @@ export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
   const router = useRouter();
 
+  // Logout: despacha LOGOUT en el reducer y redirige a /login
   const handleLogout = () => {
     logout();
     router.push("/login");
@@ -35,9 +38,11 @@ export default function Navbar() {
             <>
               <div className="flex items-center gap-2.5">
                 {user.image && (
-                  <img
+                  <Image
                     src={user.image}
                     alt={user.username}
+                    width={32}
+                    height={32}
                     className="w-8 h-8 rounded-full border border-slate-200 object-cover"
                   />
                 )}

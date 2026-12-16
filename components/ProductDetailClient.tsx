@@ -2,9 +2,12 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 import { Product } from "@/types";
+import { API_URL } from "@/lib/api";
+import { formatCategory } from "@/lib/format";
 
 interface ProductDetailClientProps {
   initialProduct: Product;
@@ -41,8 +44,6 @@ export default function ProductDetailClient({
     return () => clearTimeout(timer);
   }, [feedback]);
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://dummyjson.com";
-
   // Actualizar producto (PUT)
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,7 +51,7 @@ export default function ProductDetailClient({
     setFeedback(null);
 
     try {
-      const response = await fetch(`${apiUrl}/products/${product.id}`, {
+      const response = await fetch(`${API_URL}/products/${product.id}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -108,7 +109,7 @@ export default function ProductDetailClient({
     setFeedback(null);
 
     try {
-      const response = await fetch(`${apiUrl}/products/${product.id}`, {
+      const response = await fetch(`${API_URL}/products/${product.id}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -181,12 +182,15 @@ export default function ProductDetailClient({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 p-6 sm:p-8">
           {/* Galería de imágenes */}
           <div className="space-y-4">
-            <div className="aspect-square bg-slate-100 rounded-xl flex items-center justify-center p-6 overflow-hidden">
+            <div className="aspect-square bg-slate-100 rounded-xl relative flex items-center justify-center overflow-hidden">
               {selectedImage ? (
-                <img
+                <Image
                   src={selectedImage}
                   alt={product.title}
-                  className="object-contain w-full h-full"
+                  fill
+                  sizes="(min-width: 1024px) 480px, 100vw"
+                  priority
+                  className="object-contain p-6"
                 />
               ) : (
                 <span className="text-xs text-slate-400">
@@ -208,9 +212,11 @@ export default function ProductDetailClient({
                         : "border-slate-200"
                     }`}
                   >
-                    <img
+                    <Image
                       src={img}
                       alt={`${product.title} ${idx + 1}`}
+                      width={56}
+                      height={56}
                       className="w-full h-full object-contain"
                     />
                   </button>
@@ -304,7 +310,7 @@ export default function ProductDetailClient({
                 <div>
                   <div className="flex items-center gap-2 mb-2">
                     <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 capitalize">
-                      {product.category.replace("-", " ")}
+                      {formatCategory(product.category)}
                     </span>
                     {product.brand && (
                       <span className="text-xs font-medium text-slate-500">

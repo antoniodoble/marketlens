@@ -2,10 +2,11 @@
 
 import { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useAuth } from "@/context/AuthContext";
 import { Product } from "@/types";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://dummyjson.com";
+import { API_URL } from "@/lib/api";
+import { formatCategory } from "@/lib/format";
 
 type SortOption = "default" | "price-asc" | "price-desc" | "rating";
 
@@ -23,11 +24,6 @@ function buildProductsUrl(search: string, category: string): string {
     return `${API_URL}/products/category/${encodeURIComponent(category)}`;
   }
   return `${API_URL}/products?limit=30`;
-}
-
-// Convierte el slug de la categoría en texto legible: "home-decoration" → "home decoration"
-function formatCategory(category: string): string {
-  return category.replaceAll("-", " ");
 }
 
 export default function ProductCatalog({
@@ -246,7 +242,7 @@ export default function ProductCatalog({
             onChange={(e) => setMinPrice(e.target.value)}
             placeholder="Precio mín."
             aria-label="Precio mínimo"
-            className={`w-full sm:w-28 ${inputClass}`}
+            className={`w-full sm:w-32 ${inputClass}`}
           />
           <input
             type="number"
@@ -255,7 +251,7 @@ export default function ProductCatalog({
             onChange={(e) => setMaxPrice(e.target.value)}
             placeholder="Precio máx."
             aria-label="Precio máximo"
-            className={`w-full sm:w-28 ${inputClass}`}
+            className={`w-full sm:w-32 ${inputClass}`}
           />
 
           <select
@@ -311,10 +307,12 @@ export default function ProductCatalog({
               >
                 <div className="aspect-square bg-slate-100 relative overflow-hidden flex items-center justify-center p-4">
                   {product.thumbnail ? (
-                    <img
+                    <Image
                       src={product.thumbnail}
                       alt={product.title}
-                      className="object-contain w-full h-full group-hover:scale-105 transition-transform duration-300"
+                      fill
+                      sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                      className="object-contain p-4 group-hover:scale-105 transition-transform duration-300"
                     />
                   ) : (
                     <span className="text-xs text-slate-400">Sin imagen</span>
