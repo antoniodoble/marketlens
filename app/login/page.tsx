@@ -13,7 +13,7 @@ export default function LoginPage() {
   // Si el usuario ya está autenticado, redirigir al catálogo
   useEffect(() => {
     if (isAuthenticated) {
-      router.push("/products");
+      router.push("/");
     }
   }, [isAuthenticated, router]);
 
@@ -21,10 +21,8 @@ export default function LoginPage() {
     e.preventDefault();
     if (!username.trim() || !password.trim()) return;
 
-    const success = await login(username, password);
-    if (success) {
-      router.push("/products");
-    }
+    await login(username, password);
+    // La redirección la hace el useEffect al cambiar isAuthenticated
   };
 
   // Botón rápido para rellenar credenciales válidas de DummyJSON durante pruebas
