@@ -1,7 +1,5 @@
-import React from "react";
 import { notFound } from "next/navigation";
 import { Product } from "@/types";
-import ProtectedRoute from "@/components/ProtectedRoute";
 import ProductDetailClient from "@/components/ProductDetailClient";
 
 interface ProductDetailPageProps {
@@ -36,10 +34,8 @@ export default async function ProductDetailPage({
   }
 
   return (
-    <ProtectedRoute>
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
-        <ProductDetailClient initialProduct={product} />
-      </div>
-    </ProtectedRoute>
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+      <ProductDetailClient initialProduct={product} />
+    </div>
   );
 }

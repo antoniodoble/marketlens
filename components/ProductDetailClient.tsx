@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 import { Product } from "@/types";
 
@@ -13,6 +14,7 @@ export default function ProductDetailClient({
   initialProduct,
 }: ProductDetailClientProps) {
   const router = useRouter();
+  const { isAuthenticated, token } = useAuth();
   const [product, setProduct] = useState<Product>(initialProduct);
   const [selectedImage, setSelectedImage] = useState<string>(
     initialProduct.images?.[0] || initialProduct.thumbnail || "",
@@ -32,6 +34,13 @@ export default function ProductDetailClient({
     message: string;
   } | null>(null);
 
+  // Oculta automáticamente el mensaje de éxito tras 3 segundos
+  useEffect(() => {
+    if (feedback?.type !== "success") return;
+    const timer = setTimeout(() => setFeedback(null), 3000);
+    return () => clearTimeout(timer);
+  }, [feedback]);
+
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://dummyjson.com";
 
   // Actualizar producto (PUT)
@@ -43,7 +52,10 @@ export default function ProductDetailClient({
     try {
       const response = await fetch(`${apiUrl}/products/${product.id}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
           title,
           price: parseFloat(price),
@@ -98,6 +110,7 @@ export default function ProductDetailClient({
     try {
       const response = await fetch(`${apiUrl}/products/${product.id}`, {
         method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
       });
 
       if (!response.ok) {
@@ -125,28 +138,29 @@ export default function ProductDetailClient({
         >
           ← Volver al catálogo
         </Link>
+        {isAuthenticated && (
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setIsEditing(!isEditing);
+                setFeedback(null);
+              }}
+              className="px-4 py-2 rounded-lg text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition-colors cursor-pointer"
+            >
+              {isEditing ? "Cancelar edición" : "Editar producto"}
+            </button>
 
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              setIsEditing(!isEditing);
-              setFeedback(null);
-            }}
-            className="px-4 py-2 rounded-lg text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition-colors cursor-pointer"
-          >
-            {isEditing ? "Cancelar edición" : "Editar producto"}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleDelete}
-            disabled={isSubmitting}
-            className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-red-600 hover:bg-red-700 disabled:bg-red-400 transition-colors cursor-pointer"
-          >
-            Eliminar
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={isSubmitting}
+              className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-red-600 hover:bg-red-700 disabled:bg-red-400 transition-colors cursor-pointer"
+            >
+              Eliminar
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Mensaje de confirmación / error */}
@@ -207,7 +221,7 @@ export default function ProductDetailClient({
 
           {/* Información o formulario PUT */}
           <div className="flex flex-col justify-between">
-            {isEditing ? (
+            {isEditing && isAuthenticated ? (
               <form onSubmit={handleUpdate} className="space-y-4">
                 <h2 className="text-lg font-bold text-slate-900">
                   Editar datos del producto
