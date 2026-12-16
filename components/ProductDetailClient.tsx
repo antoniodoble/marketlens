@@ -104,7 +104,7 @@ export default function ProductDetailClient({
         throw new Error("No se pudo eliminar el producto");
       }
 
-      router.push("/products");
+      router.push("/");
     } catch (err) {
       setFeedback({
         type: "error",
@@ -120,7 +120,7 @@ export default function ProductDetailClient({
       {/* Navegación superior */}
       <div className="flex items-center justify-between">
         <Link
-          href="/products"
+          href="/"
           className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors"
         >
           ← Volver al catálogo

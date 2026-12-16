@@ -1,6 +1,4 @@
 "use client";
-
-import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
@@ -26,10 +24,7 @@ export default function Navbar() {
           </Link>
 
           <nav className="hidden sm:flex items-center gap-6 text-sm font-medium text-slate-600">
-            <Link
-              href="/products"
-              className="hover:text-indigo-600 transition-colors"
-            >
+            <Link href="/" className="hover:text-indigo-600 transition-colors">
               Catálogo
             </Link>
           </nav>
