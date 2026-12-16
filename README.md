@@ -106,6 +106,7 @@ La página de login incluye un botón para rellenarlas automáticamente.
 app/
 ├── layout.tsx                 # Layout raíz: envuelve la app con AuthProvider y Navbar
 ├── page.tsx                   # Catálogo (Server Component con ISR)
+├── not-found.tsx              # Página 404 personalizada
 ├── login/page.tsx             # Login (Client Component)
 └── products/[id]/page.tsx     # Detalle (Server Component)
 components/
@@ -124,7 +125,7 @@ types/
 ### Server Components
 
 - **`app/page.tsx`**: hace `fetch` en el servidor a `GET /products?limit=30` con `next: { revalidate: 3600 }`. Next genera la página durante el build, la sirve desde caché y la regenera en segundo plano como máximo una vez por hora (**ISR**). Los productos se pasan como props a `ProductCatalog`.
-- **`app/products/[id]/page.tsx`**: obtiene `id` de `params`, llama a `GET /products/:id` (con la misma revalidación) y muestra `notFound()` si el producto no existe. Pasa el producto a `ProductDetailClient`.
+- **`app/products/[id]/page.tsx`**: obtiene `id` de `params`, **comprueba que sea numérico** (si no, muestra la página 404 sin llegar a llamar a la API), llama a `GET /products/:id` con la misma revalidación y muestra `notFound()` si el producto no existe. Pasa el producto a `ProductDetailClient`.
 
 ### Client Components y hooks
 
@@ -166,6 +167,16 @@ Acciones del reducer:
 El hook `useAuth()` encapsula `useContext(AuthContext)`. Al cerrar sesión, `Navbar` llama a `logout()`, que despacha `LOGOUT` y borra `localStorage`, y después redirige a `/login` con `useRouter()`.
 
 Los controles de editar y eliminar solo se muestran si `isAuthenticated` es `true`, y las peticiones `PUT`/`DELETE` envían el token en la cabecera `Authorization: Bearer <token>`.
+
+### Seguridad
+
+- **XSS:** React escapa todo el texto que renderiza y el proyecto no usa `dangerouslySetInnerHTML`, `innerHTML` ni `eval`.
+- **Parámetros de las peticiones:** la búsqueda y la categoría se codifican con `encodeURIComponent`, y el `id` del detalle se valida como numérico (`/^\d+$/`) antes de construir la URL de la API.
+- **Imágenes:** `next/image` solo acepta los dominios declarados en `remotePatterns` (`next.config.ts`).
+- **Autorización:** ocultar los botones de editar y eliminar es una medida de interfaz, no de seguridad. La autorización real corresponde al backend (aquí, DummyJSON), que debe validar el token enviado en `Authorization: Bearer`.
+- **Token:** se guarda en `localStorage` por simplicidad, ya que no hay backend propio. En producción sería preferible una cookie `httpOnly`.
+- **Variables de entorno:** `NEXT_PUBLIC_API_URL` es pública y visible en el navegador; nunca deben ponerse secretos en variables con el prefijo `NEXT_PUBLIC_`.
+- **Dependencias:** `npm audit` sin vulnerabilidades conocidas en las dependencias de producción.
 
 ---
 
