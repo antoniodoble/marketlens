@@ -182,7 +182,7 @@ Los controles de editar y eliminar solo se muestran si `isAuthenticated` es `tru
 
 ## 4. Vídeo de demostración
 
-- **Vídeo (5–10 min):** _[enlace]_
+- **Vídeo (5–10 min):** _ https://youtu.be/7jPZBCPAKFk _
 
 ---
 
